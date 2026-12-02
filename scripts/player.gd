@@ -114,7 +114,7 @@ func _make_cycle(duration: float, swing: float) -> Animation:
 func _add_rotation_track(animation: Animation, node_name: String, swing: float) -> void:
 	var track := animation.add_track(Animation.TYPE_VALUE)
 	animation.track_set_path(track, NodePath(node_name + ":rotation"))
-	animation.track_set_interpolation_type(track, Animation.INTERPOLATION_SINE)
+	animation.track_set_interpolation_type(track, Animation.INTERPOLATION_LINEAR)
 	animation.track_insert_key(track, 0.0, Vector3(0, 0, 0))
 	animation.track_insert_key(track, animation.length * 0.5, Vector3(-swing, 0, 0))
 	animation.track_insert_key(track, animation.length, Vector3(0, 0, 0))
