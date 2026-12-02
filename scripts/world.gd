@@ -7,6 +7,7 @@ const CivilianScript = preload("res://scripts/civilian.gd")
 const RescueScript = preload("res://scripts/rescue_manager.gd")
 const CinematicScript = preload("res://scripts/cinematic_manager.gd")
 const MapOverlayScript = preload("res://scripts/map_overlay.gd")
+const SudanLandmarksScript = preload("res://scripts/sudan_landmarks.gd")
 
 var player: LastExitPlayer
 var missions: LastExitMissionManager
@@ -147,6 +148,9 @@ func _add_shop_front(position_value: Vector3, shop_name: String) -> void:
 	add_child(sign)
 
 func _build_landmarks() -> void:
+	var sudan_landmarks = SudanLandmarksScript.new()
+	sudan_landmarks.name = "SudanLandmarks"
+	add_child(sudan_landmarks)
 	_add_marker("مركز الإنقاذ", Vector3(-30, 0.1, 24), Color(0.15, 0.65, 0.36))
 	_add_marker("مخزن الإمدادات", Vector3(0, 0.1, -24), Color(0.2, 0.55, 0.9))
 	_add_marker("نقطة التجمع", Vector3(34, 0.1, 18), Color(0.9, 0.65, 0.18))
