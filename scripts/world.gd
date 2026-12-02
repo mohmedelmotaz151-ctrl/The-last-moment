@@ -5,10 +5,12 @@ const MissionScript = preload("res://scripts/mission_manager.gd")
 const HUDScript = preload("res://scripts/hud.gd")
 const CivilianScript = preload("res://scripts/civilian.gd")
 const RescueScript = preload("res://scripts/rescue_manager.gd")
+const CinematicScript = preload("res://scripts/cinematic_manager.gd")
 
 var player: LastExitPlayer
 var missions: LastExitMissionManager
 var hud: LastExitHUD
+var cinematic: LastExitCinematicManager
 
 func _ready() -> void:
 	_build_environment()
@@ -186,7 +188,10 @@ func _build_player_and_gameplay() -> void:
 	hud.bind_player(player)
 	missions.mission_changed.connect(hud.set_mission)
 	missions.resources_changed.connect(hud.set_resources)
-	missions.mission_completed.connect(func(title_text: String): hud.show_toast("اكتملت المهمة: " + title_text))
+	missions.mission_completed.connect(func(title_text: String):
+		hud.show_toast("اكتملت المهمة: " + title_text)
+		cinematic.show_completion(title_text)
+	)
 	var vehicle_script = preload("res://scripts/vehicle.gd")
 	var vehicle = vehicle_script.new()
 	vehicle.name = "RescuePickup"
@@ -216,7 +221,11 @@ func _build_player_and_gameplay() -> void:
 	rescue_manager.setup(player, civilian_nodes)
 	rescue_manager.rescue_status_changed.connect(hud.set_rescue_status)
 	rescue_manager.civilian_rescued.connect(func(person_name: String): hud.show_toast("تم إنقاذ " + person_name))
-	missions._emit_state()
+	# Show the story introduction first; reveal the first objective after the player continues or skips it.
+	cinematic = CinematicScript.new()
+	cinematic.name = "CinematicManager"
+	add_child(cinematic)
+	cinematic.intro_finished.connect(_on_intro_finished)
 
 func _box(node_name: String, position_value: Vector3, size_value: Vector3, color: Color) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
@@ -241,3 +250,8 @@ func _add_box_collision(position_value: Vector3, size_value: Vector3, node_name:
 	collision.shape = shape
 	body.add_child(collision)
 	add_child(body)
+
+
+func _on_intro_finished() -> void:
+	missions.mission_changed.connect(cinematic.show_mission)
+	missions._emit_state()
