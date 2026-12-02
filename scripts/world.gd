@@ -38,6 +38,7 @@ func _build_environment() -> void:
 
 	var ground := _box("DesertGround", Vector3(0, -0.6, 0), Vector3(260, 1, 260), Color(0.57, 0.43, 0.29))
 	add_child(ground)
+	_add_box_collision(Vector3(0, -0.6, 0), Vector3(260, 1, 260), "GroundCollision")
 
 func _build_city() -> void:
 	# A compact procedural city block layout, ready for imported Kenney/Poly Haven assets.
@@ -54,8 +55,11 @@ func _build_city() -> void:
 			var height := 7.0 + float(seed_value % 5) * 2.2
 			var width := 10.0 + float(seed_value % 3) * 2.0
 			var color := Color(0.68, 0.56, 0.42) if seed_value % 2 == 0 else Color(0.55, 0.48, 0.39)
-			var building := _box("Building_%d_%d" % [x, z], Vector3(x * 28 + 13, height / 2.0, z * 28 + 13), Vector3(width, height, width), color)
+			var building_position := Vector3(x * 28 + 13, height / 2.0, z * 28 + 13)
+			var building_size := Vector3(width, height, width)
+			var building := _box("Building_%d_%d" % [x, z], building_position, building_size, color)
 			add_child(building)
+			_add_box_collision(building_position, building_size, "BuildingCollision")
 			_build_windows(building.position, width, height)
 
 func _build_windows(center: Vector3, width: float, height: float) -> void:
@@ -127,3 +131,14 @@ func _box(node_name: String, position_value: Vector3, size_value: Vector3, color
 	material.roughness = 0.88
 	instance.material_override = material
 	return instance
+
+func _add_box_collision(position_value: Vector3, size_value: Vector3, node_name: String) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = position_value
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size_value
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
