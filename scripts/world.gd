@@ -11,6 +11,7 @@ var hud: LastExitHUD
 func _ready() -> void:
 	_build_environment()
 	_build_city()
+	_build_street_details()
 	_build_landmarks()
 	_build_player_and_gameplay()
 
@@ -61,6 +62,7 @@ func _build_city() -> void:
 			add_child(building)
 			_add_box_collision(building_position, building_size, "BuildingCollision")
 			_build_windows(building.position, width, height)
+			_add_rooftop_tank(building_position, width, height, seed_value)
 
 func _build_windows(center: Vector3, width: float, height: float) -> void:
 	var window_material := StandardMaterial3D.new()
@@ -71,6 +73,72 @@ func _build_windows(center: Vector3, width: float, height: float) -> void:
 			var window := _box("Window", center + Vector3(side * (width / 2.0 + 0.03), floor_index * 2.2 - height / 2.0, 0), Vector3(0.08, 0.9, 1.0), Color(0.16, 0.24, 0.28))
 			window.material_override = window_material
 			add_child(window)
+
+func _build_street_details() -> void:
+	# Road markings on the main north-south and east-west avenues.
+	for i in range(-8, 9):
+		_box("LaneMark_NS", Vector3(0, 0.035, i * 7.0), Vector3(0.16, 0.035, 3.2), Color(0.88, 0.78, 0.55))
+		_box("LaneMark_EW", Vector3(i * 7.0, 0.04, 0), Vector3(3.2, 0.035, 0.16), Color(0.88, 0.78, 0.55))
+	for z in range(-3, 4):
+		_add_street_light(Vector3(6.5, 0, z * 32.0))
+		_add_palm(Vector3(-7.0, 0, z * 34.0))
+		_add_palm(Vector3(8.0, 0, z * 34.0 + 10.0))
+	# A small market frontage gives the central district a recognisable Sudanese street feel.
+	_add_shop_front(Vector3(17, 0, -12), "سوق الحي")
+	_add_shop_front(Vector3(-17, 0, -12), "بقالة النيل")
+
+func _add_rooftop_tank(center: Vector3, width: float, height: float, seed_value: int) -> void:
+	if seed_value % 3 != 0:
+		return
+	var tank := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.72
+	cylinder.bottom_radius = 0.72
+	cylinder.height = 1.35
+	tank.mesh = cylinder
+	tank.position = center + Vector3(width * 0.22, height + 0.75, width * 0.18)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.18, 0.34, 0.42)
+	material.metallic = 0.18
+	tank.material_override = material
+	add_child(tank)
+
+func _add_street_light(position_value: Vector3) -> void:
+	_box("StreetLightPole", position_value + Vector3(0, 3.0, 0), Vector3(0.16, 6.0, 0.16), Color(0.16, 0.17, 0.17))
+	_box("StreetLightArm", position_value + Vector3(0.65, 5.75, 0), Vector3(1.4, 0.12, 0.12), Color(0.16, 0.17, 0.17))
+	var lamp := _box("StreetLamp", position_value + Vector3(1.2, 5.65, 0), Vector3(0.45, 0.18, 0.38), Color(0.95, 0.78, 0.42))
+	var lamp_material := StandardMaterial3D.new()
+	lamp_material.albedo_color = Color(0.95, 0.78, 0.42)
+	lamp_material.emission_enabled = true
+	lamp_material.emission = Color(0.95, 0.66, 0.3) * 0.55
+	lamp.material_override = lamp_material
+
+func _add_palm(position_value: Vector3) -> void:
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.22
+	trunk_mesh.bottom_radius = 0.38
+	trunk_mesh.height = 5.0
+	trunk.mesh = trunk_mesh
+	trunk.position = position_value + Vector3(0, 2.5, 0)
+	var trunk_material := StandardMaterial3D.new()
+	trunk_material.albedo_color = Color(0.36, 0.23, 0.13)
+	trunk.material_override = trunk_material
+	add_child(trunk)
+	for i in range(6):
+		var angle := TAU * float(i) / 6.0
+		var frond := _box("PalmFrond", position_value + Vector3(cos(angle) * 1.35, 5.0, sin(angle) * 1.35), Vector3(0.35, 0.12, 2.7), Color(0.19, 0.34, 0.16))
+		frond.rotation.y = -angle
+		add_child(frond)
+
+func _add_shop_front(position_value: Vector3, shop_name: String) -> void:
+	_box("ShopAwning", position_value + Vector3(0, 2.8, -1.5), Vector3(6.0, 0.22, 2.0), Color(0.58, 0.18, 0.12))
+	var sign := Label3D.new()
+	sign.text = shop_name
+	sign.position = position_value + Vector3(0, 3.6, -2.25)
+	sign.font_size = 42
+	sign.modulate = Color(1.0, 0.91, 0.72)
+	add_child(sign)
 
 func _build_landmarks() -> void:
 	_add_marker("مركز الإنقاذ", Vector3(-30, 0.1, 24), Color(0.15, 0.65, 0.36))
@@ -117,6 +185,14 @@ func _build_player_and_gameplay() -> void:
 	missions.mission_changed.connect(hud.set_mission)
 	missions.resources_changed.connect(hud.set_resources)
 	missions.mission_completed.connect(func(title_text: String): hud.show_toast("اكتملت المهمة: " + title_text))
+	var vehicle_script = preload("res://scripts/vehicle.gd")
+	var vehicle: LastExitVehicle = vehicle_script.new()
+	vehicle.name = "RescuePickup"
+	vehicle.position = Vector3(-22, 0.2, 13)
+	vehicle.player = player
+	add_child(vehicle)
+	vehicle.driving_changed.connect(hud.set_driving_controls)
+	hud.set_driving_controls(false)
 	missions._emit_state()
 
 func _box(node_name: String, position_value: Vector3, size_value: Vector3, color: Color) -> MeshInstance3D:
