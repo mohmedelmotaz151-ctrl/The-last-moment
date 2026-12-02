@@ -4,8 +4,8 @@ class_name LastExitMapOverlay
 const MapViewScript = preload("res://scripts/map_view.gd")
 
 var player: Node3D
-var mission_manager: Node
-var map_view: Control
+var mission_manager: LastExitMissionManager
+var map_view
 var map_panel: PanelContainer
 var toggle_button: Button
 
