@@ -13,6 +13,11 @@ var pitch := -0.18
 var camera_pivot: Node3D
 var camera: Camera3D
 var touch_points: Dictionary = {}
+var animation_player: AnimationPlayer
+var arm_left: Node3D
+var arm_right: Node3D
+var leg_left: Node3D
+var leg_right: Node3D
 
 func _ready() -> void:
 	_add_action("move_forward", KEY_W)
@@ -23,6 +28,7 @@ func _ready() -> void:
 	_add_action("jump", KEY_SPACE)
 	_add_action("interact", KEY_E)
 	_build_body()
+	_build_animations()
 	_build_camera()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -45,15 +51,73 @@ func _build_body() -> void:
 
 	var body_mesh := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.4
-	mesh.height = 1.75
+	mesh.radius = 0.34
+	mesh.height = 1.3
 	body_mesh.mesh = mesh
-	body_mesh.position.y = 0.9
+	body_mesh.position.y = 1.0
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.18, 0.28, 0.24)
 	material.roughness = 0.92
 	body_mesh.material_override = material
 	add_child(body_mesh)
+
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.48, 0.31, 0.22)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.23
+	head_mesh.height = 0.46
+	head.mesh = head_mesh
+	head.position.y = 1.82
+	head.material_override = skin
+	add_child(head)
+	arm_left = _make_limb("ArmLeft", Vector3(-0.4, 1.42, 0), 0.72, material)
+	arm_right = _make_limb("ArmRight", Vector3(0.4, 1.42, 0), 0.72, material)
+	leg_left = _make_limb("LegLeft", Vector3(-0.17, 0.62, 0), 0.78, material)
+	leg_right = _make_limb("LegRight", Vector3(0.17, 0.62, 0), 0.78, material)
+
+func _make_limb(limb_name: String, pivot_position: Vector3, limb_length: float, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = limb_name
+	pivot.position = pivot_position
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.13
+	mesh.height = limb_length
+	mesh_instance.mesh = mesh
+	mesh_instance.position.y = -limb_length * 0.42
+	mesh_instance.material_override = material
+	pivot.add_child(mesh_instance)
+	add_child(pivot)
+	return pivot
+
+func _build_animations() -> void:
+	animation_player = AnimationPlayer.new()
+	add_child(animation_player)
+	var library := AnimationLibrary.new()
+	library.add_animation("idle", _make_cycle(1.8, 0.0))
+	library.add_animation("walk", _make_cycle(0.72, 0.55))
+	library.add_animation("run", _make_cycle(0.46, 0.85))
+	animation_player.add_animation_library("", library)
+	animation_player.play("idle")
+
+func _make_cycle(duration: float, swing: float) -> Animation:
+	var animation := Animation.new()
+	animation.length = duration
+	animation.loop_mode = Animation.LOOP_LINEAR
+	_add_rotation_track(animation, "ArmLeft", swing)
+	_add_rotation_track(animation, "ArmRight", -swing)
+	_add_rotation_track(animation, "LegLeft", -swing)
+	_add_rotation_track(animation, "LegRight", swing)
+	return animation
+
+func _add_rotation_track(animation: Animation, node_name: String, swing: float) -> void:
+	var track := animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(track, NodePath(node_name + ":rotation"))
+	animation.track_set_interpolation_type(track, Animation.INTERPOLATION_SINE)
+	animation.track_insert_key(track, 0.0, Vector3(0, 0, 0))
+	animation.track_insert_key(track, animation.length * 0.5, Vector3(-swing, 0, 0))
+	animation.track_insert_key(track, animation.length, Vector3(0, 0, 0))
 
 func _build_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -108,7 +172,8 @@ func _physics_process(delta: float) -> void:
 		input_vector = mobile_move
 	input_vector = input_vector.limit_length(1.0)
 	var direction := (transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-	var speed := run_speed if Input.is_action_pressed("run") else walk_speed
+	var running := Input.is_action_pressed("run")
+	var speed := run_speed if running else walk_speed
 	if direction:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
@@ -116,3 +181,8 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * 5.0 * delta)
 	move_and_slide()
+
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var next_animation := "run" if horizontal_speed > walk_speed + 0.5 and running else ("walk" if horizontal_speed > 0.25 else "idle")
+	if animation_player.current_animation != next_animation:
+		animation_player.play(next_animation)
