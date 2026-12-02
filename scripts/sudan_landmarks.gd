@@ -62,6 +62,15 @@ func _build_fateh_tower() -> void:
 	for floor_index in range(5):
 		var band_y := 6.0 + float(floor_index) * 5.2
 		_cylinder(site, "FacadeBand_%d" % floor_index, Vector3(0, band_y, 0), 4.28, 4.28, 0.22, Color(0.34, 0.42, 0.43))
+	for floor_index in range(8):
+		var window_y := 5.0 + float(floor_index) * 3.1
+		for window_index in range(12):
+			var angle := TAU * float(window_index) / 12.0
+			var window := _box(site, "TowerWindow", Vector3(cos(angle) * 4.32, window_y, sin(angle) * 4.32), Vector3(0.82, 1.35, 0.12), Color(0.16, 0.28, 0.34))
+			window.rotation.y = -angle
+	for corner in [-1.0, 1.0]:
+		_box(site, "TowerEntranceColumn", Vector3(corner * 5.5, 3.0, 7.0), Vector3(0.55, 5.5, 0.55), Color(0.82, 0.75, 0.62))
+	_box(site, "TowerEntranceCanopy", Vector3(0, 5.8, 7.0), Vector3(12, 0.5, 2.0), Color(0.38, 0.43, 0.43))
 	_label(site, "برج الفاتح", Vector3(0, 39, 0))
 
 func _build_nile_and_tuti() -> void:
@@ -84,6 +93,8 @@ func _build_nile_and_tuti() -> void:
 		var x := -11.0 + float(i) * 5.5
 		_box(site, "TutiHouse_%d" % i, Vector3(x, 1.6, 2.0), Vector3(4.2, 2.8, 4.0), Color(0.72, 0.61, 0.43))
 		_box(site, "TutiRoof_%d" % i, Vector3(x, 3.15, 2.0), Vector3(4.5, 0.35, 4.3), Color(0.48, 0.25, 0.16))
+		_box(site, "TutiDoor_%d" % i, Vector3(x, 1.0, 4.04), Vector3(0.85, 1.9, 0.12), Color(0.28, 0.19, 0.12))
+		_box(site, "TutiWindow_%d" % i, Vector3(x - 1.1, 2.0, 4.06), Vector3(0.72, 0.72, 0.1), Color(0.18, 0.3, 0.34))
 	for i in range(4):
 		var x := -12.0 + float(i) * 8.0
 		_cylinder(site, "IslandPalmTrunk_%d" % i, Vector3(x, 3.0, -5.5), 0.16, 0.25, 5.5, Color(0.34, 0.22, 0.13))
@@ -101,6 +112,14 @@ func _build_blue_nile_bridge() -> void:
 	_box(site, "BridgeDeck", Vector3(0, 2.0, 23), Vector3(94, 1.1, 7), Color(0.48, 0.48, 0.43))
 	for x in [-34.0, 34.0]:
 		_box(site, "BridgePier", Vector3(x, 0.9, 23), Vector3(3.0, 4.5, 9.0), Color(0.58, 0.55, 0.48))
+	for side in [-1.0, 1.0]:
+		_box(site, "BridgeGuardrail", Vector3(0, 2.85, 23 + side * 3.2), Vector3(94, 0.45, 0.18), Color(0.24, 0.28, 0.29))
+	for mark in range(-8, 9):
+		_box(site, "BridgeLaneMark", Vector3(float(mark) * 5.0, 2.58, 23), Vector3(2.2, 0.035, 0.12), Color(0.9, 0.83, 0.65))
+	for lamp_index in range(9):
+		var lamp_x := -40.0 + float(lamp_index) * 10.0
+		_cylinder(site, "BridgeLampPost", Vector3(lamp_x, 4.1, 20.0), 0.07, 0.09, 3.0, Color(0.2, 0.22, 0.22))
+		_box(site, "BridgeLampHead", Vector3(lamp_x, 5.6, 20.0), Vector3(0.6, 0.18, 0.3), Color(0.95, 0.78, 0.43))
 	for x in [-24.0, 24.0]:
 		_box(site, "BridgePylon", Vector3(x, 9.0, 23), Vector3(1.8, 15.0, 1.8), Color(0.72, 0.68, 0.58))
 		for cable_x in range(-3, 4):
@@ -122,4 +141,7 @@ func _build_omdurman_market() -> void:
 			_box(site, "SouqShop_%d_%d" % [row, column], Vector3(x, 2.0, z), Vector3(6.2, 4.0, 5.5), shop_color)
 			_box(site, "SouqAwning_%d_%d" % [row, column], Vector3(x, 3.6, z + 3.0), Vector3(6.5, 0.45, 1.4), Color(0.55, 0.17, 0.12))
 			_box(site, "SouqDoor_%d_%d" % [row, column], Vector3(x, 1.1, z + 2.78), Vector3(1.3, 2.2, 0.12), Color(0.25, 0.19, 0.13))
+			_box(site, "SouqSign_%d_%d" % [row, column], Vector3(x, 3.0, z + 2.88), Vector3(3.8, 0.55, 0.16), Color(0.18, 0.28, 0.27))
+			for display_index in range(3):
+				_box(site, "MarketDisplay_%d_%d" % [row, column], Vector3(x - 1.5 + float(display_index) * 1.5, 0.72, z + 3.15), Vector3(0.72, 0.65, 0.45), Color(0.74, 0.58, 0.31))
 	_label(site, "سوق أم درمان", Vector3(-12, 7, -17))
