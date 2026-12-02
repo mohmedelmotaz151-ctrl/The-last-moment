@@ -33,9 +33,9 @@ func _complete_current() -> void:
 	food += int(reward[0])
 	water += int(reward[1])
 	materials += int(reward[2])
-	mission_completed.emit(String(mission["title"]))
 	current_index += 1
 	_emit_state()
+	mission_completed.emit(String(mission["title"]))
 
 func _emit_state() -> void:
 	if current_index < missions.size():
