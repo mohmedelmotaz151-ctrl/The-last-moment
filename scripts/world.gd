@@ -69,6 +69,7 @@ func _build_city() -> void:
 			add_child(building)
 			_add_box_collision(building_position, building_size, "BuildingCollision")
 			_build_windows(building.position, width, height)
+			_add_building_details(building_position, width, height, seed_value)
 			_add_rooftop_tank(building_position, width, height, seed_value)
 
 func _build_windows(center: Vector3, width: float, height: float) -> void:
@@ -90,9 +91,59 @@ func _build_street_details() -> void:
 		_add_street_light(Vector3(6.5, 0, z * 32.0))
 		_add_palm(Vector3(-7.0, 0, z * 34.0))
 		_add_palm(Vector3(8.0, 0, z * 34.0 + 10.0))
+	# Crosswalks, curbs, bus shelter and street furniture make the avenues feel lived-in.
+	for stripe in range(6):
+		var offset := -3.0 + float(stripe) * 1.2
+		add_child(_box("Crosswalk_NS", Vector3(offset, 0.055, 5.4), Vector3(0.72, 0.04, 3.2), Color(0.82, 0.8, 0.72)))
+		add_child(_box("Crosswalk_EW", Vector3(5.4, 0.06, offset), Vector3(3.2, 0.04, 0.72), Color(0.82, 0.8, 0.72)))
+	for side in [-1.0, 1.0]:
+		add_child(_box("Sidewalk_NS", Vector3(side * 4.7, 0.08, 0), Vector3(1.2, 0.16, 250), Color(0.62, 0.56, 0.46)))
+		add_child(_box("Sidewalk_EW", Vector3(0, 0.08, side * 4.7), Vector3(250, 0.16, 1.2), Color(0.62, 0.56, 0.46)))
+	for z in [-42.0, 42.0]:
+		_add_bus_stop(Vector3(10, 0, z))
+		_add_waste_bin(Vector3(-10, 0, z + 5.0))
 	# A small market frontage gives the central district a recognisable Sudanese street feel.
 	_add_shop_front(Vector3(17, 0, -12), "سوق الحي")
 	_add_shop_front(Vector3(-17, 0, -12), "بقالة النيل")
+
+
+func _add_building_details(center: Vector3, width: float, height: float, seed_value: int) -> void:
+	# Warm plaster facades, recessed-looking entrances, balconies and rooftop equipment.
+	var front_z := center.z + width * 0.5 + 0.12
+	_box("BuildingEntrance", Vector3(center.x, 1.15, front_z), Vector3(1.5, 2.3, 0.16), Color(0.25, 0.19, 0.14))
+	for floor_index in range(1, int(height / 3.0)):
+		if (floor_index + seed_value) % 2 == 0:
+			var balcony_y := float(floor_index) * 2.6
+			_box("BalconySlab", Vector3(center.x, balcony_y, front_z + 0.45), Vector3(width * 0.58, 0.16, 1.0), Color(0.55, 0.49, 0.4))
+			_box("BalconyRail", Vector3(center.x, balcony_y + 0.48, front_z + 0.88), Vector3(width * 0.58, 0.08, 0.08), Color(0.24, 0.27, 0.27))
+			for rail_index in range(5):
+				var rail_x := center.x - width * 0.27 + float(rail_index) * width * 0.135
+				_box("BalconyBar", Vector3(rail_x, balcony_y + 0.25, front_z + 0.88), Vector3(0.055, 0.48, 0.055), Color(0.24, 0.27, 0.27))
+	for corner in [-1.0, 1.0]:
+		_box("RoofParapet", center + Vector3(corner * (width * 0.5 - 0.12), height * 0.5 + 0.38, 0), Vector3(0.22, 0.75, width), Color(0.61, 0.51, 0.4))
+		_box("RoofParapet", center + Vector3(0, height * 0.5 + 0.38, corner * (width * 0.5 - 0.12)), Vector3(width, 0.75, 0.22), Color(0.61, 0.51, 0.4))
+	if seed_value % 2 == 0:
+		_box("OutdoorACUnit", center + Vector3(width * 0.35, 1.8, width * 0.5 + 0.22), Vector3(0.85, 0.55, 0.42), Color(0.72, 0.74, 0.7))
+	if seed_value % 4 == 0:
+		_box("FacadeShade", center + Vector3(0, 2.7, width * 0.5 + 0.2), Vector3(width * 0.72, 0.18, 0.75), Color(0.56, 0.2, 0.14))
+
+func _add_bus_stop(position_value: Vector3) -> void:
+	_box("BusStopBench", position_value + Vector3(0, 0.55, 0), Vector3(2.8, 0.18, 0.65), Color(0.34, 0.28, 0.21))
+	for x in [-1.2, 1.2]:
+		_box("BusStopLeg", position_value + Vector3(x, 0.28, 0), Vector3(0.12, 0.55, 0.12), Color(0.22, 0.23, 0.22))
+	_box("BusStopRoof", position_value + Vector3(0, 2.4, 0), Vector3(3.4, 0.18, 1.5), Color(0.55, 0.2, 0.15))
+	for x in [-1.5, 1.5]:
+		_box("BusStopPost", position_value + Vector3(x, 1.2, 0), Vector3(0.12, 2.4, 0.12), Color(0.28, 0.29, 0.28))
+	var sign := Label3D.new()
+	sign.text = "موقف"
+	sign.position = position_value + Vector3(0, 3.0, 0)
+	sign.font_size = 24
+	sign.modulate = Color.WHITE
+	add_child(sign)
+
+func _add_waste_bin(position_value: Vector3) -> void:
+	_box("StreetWasteBin", position_value + Vector3(0, 0.65, 0), Vector3(0.8, 1.3, 0.8), Color(0.19, 0.34, 0.28))
+	_box("WasteBinLid", position_value + Vector3(0, 1.34, 0), Vector3(0.9, 0.12, 0.9), Color(0.14, 0.24, 0.2))
 
 func _add_rooftop_tank(center: Vector3, width: float, height: float, seed_value: int) -> void:
 	if seed_value % 3 != 0:
