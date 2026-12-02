@@ -3,6 +3,8 @@ extends Node3D
 const PlayerScript = preload("res://scripts/player.gd")
 const MissionScript = preload("res://scripts/mission_manager.gd")
 const HUDScript = preload("res://scripts/hud.gd")
+const CivilianScript = preload("res://scripts/civilian.gd")
+const RescueScript = preload("res://scripts/rescue_manager.gd")
 
 var player: LastExitPlayer
 var missions: LastExitMissionManager
@@ -193,6 +195,27 @@ func _build_player_and_gameplay() -> void:
 	add_child(vehicle)
 	vehicle.driving_changed.connect(hud.set_driving_controls)
 	hud.set_driving_controls(false)
+
+	# Civilian rescue activity: escort each person back to the marked rescue centre.
+	var civilian_nodes: Array[LastExitCivilian] = []
+	var civilian_data := [
+		{"name": "أحمد", "position": Vector3(-8, 0, -12)},
+		{"name": "سارة", "position": Vector3(20, 0, 20)},
+		{"name": "مريم", "position": Vector3(42, 0, -12)}
+	]
+	for data in civilian_data:
+		var civilian: LastExitCivilian = CivilianScript.new()
+		civilian.display_name = String(data["name"])
+		civilian.position = data["position"]
+		add_child(civilian)
+		civilian_nodes.append(civilian)
+
+	var rescue_manager: LastExitRescueManager = RescueScript.new()
+	rescue_manager.name = "RescueManager"
+	add_child(rescue_manager)
+	rescue_manager.setup(player, civilian_nodes)
+	rescue_manager.rescue_status_changed.connect(hud.set_rescue_status)
+	rescue_manager.civilian_rescued.connect(func(person_name: String): hud.show_toast("تم إنقاذ " + person_name))
 	missions._emit_state()
 
 func _box(node_name: String, position_value: Vector3, size_value: Vector3, color: Color) -> MeshInstance3D:
