@@ -21,6 +21,7 @@ func _ready() -> void:
 	_add_action("move_right", KEY_D)
 	_add_action("run", KEY_SHIFT)
 	_add_action("jump", KEY_SPACE)
+	_add_action("interact", KEY_E)
 	_build_body()
 	_build_camera()
 	if not OS.has_feature("mobile"):
