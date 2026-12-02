@@ -124,7 +124,7 @@ func _advance_agent(agent: Dictionary, delta: float) -> void:
 	var direction := offset.normalized()
 	node.position += direction * float(agent["speed"]) * delta
 	if direction.length() > 0.01:
-		node.look_at(node.position + direction, Vector3.UP)
+		node.look_at(node.position - direction, Vector3.UP)
 	if node.name.begins_with("Pedestrian"):
 		node.position.y = 0.05 + absf(sin(Time.get_ticks_msec() * 0.008 + float(node.get_instance_id() % 10))) * 0.035
 
