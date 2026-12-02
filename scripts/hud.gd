@@ -6,8 +6,7 @@ var detail_label: Label
 var resource_label: Label
 var toast_label: Label
 var player: LastExitPlayer
-var joystick_origin := Vector2.ZERO
-var joystick_active := false
+var drive_panel: PanelContainer
 
 func _ready() -> void:
 	_build_ui()
@@ -22,7 +21,7 @@ func _build_ui() -> void:
 
 	var top := PanelContainer.new()
 	top.position = Vector2(18, 18)
-	top.custom_minimum_size = Vector2(360, 112)
+	top.custom_minimum_size = Vector2(370, 112)
 	root.add_child(top)
 	var column := VBoxContainer.new()
 	top.add_child(column)
@@ -48,36 +47,53 @@ func _build_ui() -> void:
 	root.add_child(toast_label)
 
 	var help := Label.new()
-	help.text = "WASD حركة  •  Shift ركض  •  Space قفز  •  اسحب يمين الشاشة لتحريك الكاميرا"
+	help.text = "WASD حركة • E دخول/خروج • اسحب يمين الشاشة للكاميرا"
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	help.position = Vector2(18, -42)
 	root.add_child(help)
 
 	var build_button := Button.new()
 	build_button.text = "بناء نقطة إمداد (3 مواد)"
-	build_button.custom_minimum_size = Vector2(210, 52)
+	build_button.custom_minimum_size = Vector2(210, 50)
 	build_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	build_button.position = Vector2(-230, -82)
 	build_button.pressed.connect(_on_build_pressed)
 	root.add_child(build_button)
 
-	var jump_button := Button.new()
-	jump_button.text = "قفز"
-	jump_button.custom_minimum_size = Vector2(82, 52)
-	jump_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	jump_button.position = Vector2(-320, -82)
-	jump_button.button_down.connect(func(): Input.action_press("jump"))
-	jump_button.button_up.connect(func(): Input.action_release("jump"))
-	root.add_child(jump_button)
+	var interact_button := Button.new()
+	interact_button.text = "دخول / خروج"
+	interact_button.custom_minimum_size = Vector2(125, 48)
+	interact_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	interact_button.position = Vector2(18, -82)
+	interact_button.button_down.connect(func(): Input.action_press("interact"))
+	interact_button.button_up.connect(func(): Input.action_release("interact"))
+	root.add_child(interact_button)
 
-	var run_button := Button.new()
-	run_button.text = "ركض"
-	run_button.custom_minimum_size = Vector2(82, 52)
-	run_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	run_button.position = Vector2(-410, -82)
-	run_button.button_down.connect(func(): Input.action_press("run"))
-	run_button.button_up.connect(func(): Input.action_release("run"))
-	root.add_child(run_button)
+	drive_panel = PanelContainer.new()
+	drive_panel.custom_minimum_size = Vector2(190, 145)
+	drive_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	drive_panel.position = Vector2(-205, -145)
+	root.add_child(drive_panel)
+	var drive_grid := GridContainer.new()
+	drive_grid.columns = 3
+	drive_panel.add_child(drive_grid)
+	_add_drive_button(drive_grid, "↑", "drive_forward")
+	_add_drive_button(drive_grid, "←", "drive_left")
+	_add_drive_button(drive_grid, "↓", "drive_back")
+	_add_drive_button(drive_grid, "→", "drive_right")
+	drive_panel.visible = false
+
+func _add_drive_button(parent: GridContainer, caption: String, action_name: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(54, 48)
+	button.button_down.connect(func(): Input.action_press(action_name))
+	button.button_up.connect(func(): Input.action_release(action_name))
+	parent.add_child(button)
+
+func set_driving_controls(active: bool) -> void:
+	if drive_panel:
+		drive_panel.visible = active
 
 func set_mission(title_text: String, description: String, index: int, total: int) -> void:
 	mission_label.text = "المهمة %d/%d: %s" % [index, total, title_text]
