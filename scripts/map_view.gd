@@ -2,7 +2,7 @@ extends Control
 class_name LastExitMapView
 
 var player: Node3D
-var mission_manager: Node
+var mission_manager: LastExitMissionManager
 var civilian_positions: Array[Vector3] = []
 var rescue_position := Vector3(-30, 0, 24)
 var supply_position := Vector3(0, 0, -24)
