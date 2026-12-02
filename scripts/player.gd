@@ -8,7 +8,6 @@ class_name LastExitPlayer
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var mobile_move := Vector2.ZERO
-var look_delta := Vector2.ZERO
 var yaw := 0.0
 var pitch := -0.18
 var camera_pivot: Node3D
@@ -66,10 +65,21 @@ func _build_camera() -> void:
 	camera_pivot.add_child(camera)
 
 func _unhandled_input(event: InputEvent) -> void:
+	var screen_width := get_viewport().get_visible_rect().size.x
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_camera(event.relative)
+	elif event is InputEventScreenTouch:
+		if event.pressed and event.position.x < screen_width * 0.45:
+			touch_points[event.index] = event.position
+		elif not event.pressed:
+			touch_points.erase(event.index)
+			if touch_points.is_empty():
+				mobile_move = Vector2.ZERO
 	elif event is InputEventScreenDrag:
-		if event.position.x > get_viewport().get_visible_rect().size.x * 0.42:
+		if event.index in touch_points:
+			var origin: Vector2 = touch_points[event.index]
+			mobile_move = ((event.position - origin) / 75.0).limit_length(1.0)
+		elif event.position.x >= screen_width * 0.45:
 			_rotate_camera(event.relative)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
