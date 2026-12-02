@@ -220,7 +220,7 @@ func set_traffic_enabled(enabled: bool) -> void:
 		var node: Node3D = agent["node"]
 		node.visible = enabled
 	for signal_data in signals:
-		var signal_root: Node3D = signal_data["red"].get_parent().get_parent()
+		var signal_root: Node3D = signal_data["red"].get_parent()
 		signal_root.visible = enabled
 
 func _box(parent: Node3D, node_name: String, position_value: Vector3, size_value: Vector3, color: Color) -> MeshInstance3D:
