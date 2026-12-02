@@ -35,6 +35,10 @@ func _draw() -> void:
 	_draw_marker(rescue_position, center, scale_value, Color(0.18, 0.86, 0.48), "مركز الإنقاذ")
 	_draw_marker(supply_position, center, scale_value, Color(0.25, 0.62, 1.0), "الإمدادات")
 	_draw_marker(meeting_position, center, scale_value, Color(1.0, 0.68, 0.2), "التجمع")
+	_draw_marker(Vector3(-94, 0, -78), center, scale_value, Color(0.85, 0.78, 0.58), "برج الفاتح")
+	_draw_marker(Vector3(78, 0, -80), center, scale_value, Color(0.22, 0.7, 0.78), "جزيرة توتي")
+	_draw_marker(Vector3(78, 0, -57), center, scale_value, Color(0.22, 0.7, 0.78), "جسر النيل الأزرق")
+	_draw_marker(Vector3(-88, 0, 72), center, scale_value, Color(0.86, 0.55, 0.3), "سوق أم درمان")
 	for i in range(civilian_positions.size()):
 		_draw_marker(civilian_positions[i], center, scale_value, Color(0.95, 0.78, 0.82), "مدني")
 	# Current objective route and direction arrow.
