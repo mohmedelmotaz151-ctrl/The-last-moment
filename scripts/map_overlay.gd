@@ -13,7 +13,7 @@ func _ready() -> void:
 	layer = 5
 	_build_ui()
 
-func setup(player_node: Node3D, missions: Node, civilian_nodes: Array[LastExitCivilian]) -> void:
+func setup(player_node: Node3D, missions: LastExitMissionManager, civilian_nodes: Array[LastExitCivilian]) -> void:
 	player = player_node
 	mission_manager = missions
 	map_view.player = player
