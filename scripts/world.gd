@@ -6,11 +6,13 @@ const HUDScript = preload("res://scripts/hud.gd")
 const CivilianScript = preload("res://scripts/civilian.gd")
 const RescueScript = preload("res://scripts/rescue_manager.gd")
 const CinematicScript = preload("res://scripts/cinematic_manager.gd")
+const MapOverlayScript = preload("res://scripts/map_overlay.gd")
 
 var player: LastExitPlayer
 var missions: LastExitMissionManager
 var hud: LastExitHUD
 var cinematic: LastExitCinematicManager
+var map_overlay: LastExitMapOverlay
 
 func _ready() -> void:
 	_build_environment()
@@ -221,6 +223,12 @@ func _build_player_and_gameplay() -> void:
 	rescue_manager.setup(player, civilian_nodes)
 	rescue_manager.rescue_status_changed.connect(hud.set_rescue_status)
 	rescue_manager.civilian_rescued.connect(func(person_name: String): hud.show_toast("تم إنقاذ " + person_name))
+
+	# The map is hidden until the player taps its button; it shows landmarks, civilians and the active objective direction.
+	map_overlay = MapOverlayScript.new()
+	map_overlay.name = "MapOverlay"
+	add_child(map_overlay)
+	map_overlay.setup(player, missions, civilian_nodes)
 	# Show the story introduction first; reveal the first objective after the player continues or skips it.
 	cinematic = CinematicScript.new()
 	cinematic.name = "CinematicManager"
