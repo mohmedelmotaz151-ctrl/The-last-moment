@@ -8,6 +8,7 @@ const RescueScript = preload("res://scripts/rescue_manager.gd")
 const CinematicScript = preload("res://scripts/cinematic_manager.gd")
 const MapOverlayScript = preload("res://scripts/map_overlay.gd")
 const SudanLandmarksScript = preload("res://scripts/sudan_landmarks.gd")
+const TrafficManagerScript = preload("res://scripts/traffic_manager.gd")
 
 var player: LastExitPlayer
 var missions: LastExitMissionManager
@@ -232,6 +233,10 @@ func _build_player_and_gameplay() -> void:
 	player.name = "Player"
 	player.position = Vector3(-30, 1.2, 24)
 	add_child(player)
+
+	var traffic_manager = TrafficManagerScript.new()
+	traffic_manager.name = "TrafficManager"
+	add_child(traffic_manager)
 
 	missions = MissionScript.new()
 	missions.name = "MissionManager"
