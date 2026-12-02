@@ -5,6 +5,7 @@ var mission_label: Label
 var detail_label: Label
 var resource_label: Label
 var toast_label: Label
+var rescue_label: Label
 var player: LastExitPlayer
 var drive_panel: PanelContainer
 
@@ -39,6 +40,10 @@ func _build_ui() -> void:
 	resource_label = Label.new()
 	resource_label.text = "طعام 5  |  ماء 5  |  مواد 3"
 	column.add_child(resource_label)
+	rescue_label = Label.new()
+	rescue_label.text = "الناجون: 0/3"
+	rescue_label.add_theme_font_size_override("font_size", 16)
+	column.add_child(rescue_label)
 
 	toast_label = Label.new()
 	toast_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -98,6 +103,10 @@ func set_driving_controls(active: bool) -> void:
 func set_mission(title_text: String, description: String, index: int, total: int) -> void:
 	mission_label.text = "المهمة %d/%d: %s" % [index, total, title_text]
 	detail_label.text = description
+
+func set_rescue_status(rescued: int, total: int, prompt: String) -> void:
+	if rescue_label:
+		rescue_label.text = "الناجون: %d/%d  |  %s" % [rescued, total, prompt]
 
 func set_resources(food: int, water: int, materials: int) -> void:
 	resource_label.text = "طعام %d  |  ماء %d  |  مواد %d" % [food, water, materials]
