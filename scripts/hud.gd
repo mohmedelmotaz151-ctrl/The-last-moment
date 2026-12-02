@@ -61,6 +61,24 @@ func _build_ui() -> void:
 	build_button.pressed.connect(_on_build_pressed)
 	root.add_child(build_button)
 
+	var jump_button := Button.new()
+	jump_button.text = "قفز"
+	jump_button.custom_minimum_size = Vector2(82, 52)
+	jump_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	jump_button.position = Vector2(-320, -82)
+	jump_button.button_down.connect(func(): Input.action_press("jump"))
+	jump_button.button_up.connect(func(): Input.action_release("jump"))
+	root.add_child(jump_button)
+
+	var run_button := Button.new()
+	run_button.text = "ركض"
+	run_button.custom_minimum_size = Vector2(82, 52)
+	run_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	run_button.position = Vector2(-410, -82)
+	run_button.button_down.connect(func(): Input.action_press("run"))
+	run_button.button_up.connect(func(): Input.action_release("run"))
+	root.add_child(run_button)
+
 func set_mission(title_text: String, description: String, index: int, total: int) -> void:
 	mission_label.text = "المهمة %d/%d: %s" % [index, total, title_text]
 	detail_label.text = description
