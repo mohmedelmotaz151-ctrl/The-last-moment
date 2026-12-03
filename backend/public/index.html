@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>LAST EXIT · Sketchfab Connection</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1220;color:#f8fafc;font:16px system-ui,sans-serif;padding:20px}
+    main{width:min(100%,520px);padding:30px;border:1px solid #263449;border-radius:20px;background:#111c2e}
+    h1{margin-top:0}p{color:#cbd5e1;line-height:1.6}.status{padding:12px;border-radius:10px;background:#1e293b;margin:20px 0}
+    a{display:block;text-align:center;text-decoration:none;background:#dc2626;color:white;padding:14px 18px;border-radius:12px;font-weight:700}
+    small{display:block;color:#94a3b8;margin-top:18px;line-height:1.5}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LAST EXIT</h1>
+    <p>Secure Sketchfab account connection for the game's 3D asset manager.</p>
+    <div class="status" id="status">Checking connection status…</div>
+    <a href="/api/sketchfab/login">Connect Sketchfab account</a>
+    <small>Only the game administrator should connect the Sketchfab account. The account token is stored encrypted on the server and is never returned to this page.</small>
+  </main>
+  <script>
+    fetch("/api/sketchfab/status",{cache:"no-store"})
+      .then(r=>r.json())
+      .then(d=>{document.getElementById("status").textContent=d.connected?"Sketchfab account: Connected":"Sketchfab account: Not connected";})
+      .catch(()=>{document.getElementById("status").textContent="Connection status unavailable. Server setup may be incomplete.";});
+  </script>
+</body>
+</html>
