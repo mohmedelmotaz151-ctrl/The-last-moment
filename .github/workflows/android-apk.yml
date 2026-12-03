@@ -10,12 +10,23 @@ permissions:
 
 jobs:
   export-android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     container:
-      image: barichello/godot-ci:4.3.3
+      image: barichello/godot-ci:4.3
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Prepare Godot configuration and export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/
+          mkdir -p ~/.config/
+          if [ -d /root/.config/godot ]; then
+            cp -a /root/.config/godot ~/.config/
+          fi
+          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
+            cp -a /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
+          fi
 
       - name: Verify Godot version
         run: godot --version
