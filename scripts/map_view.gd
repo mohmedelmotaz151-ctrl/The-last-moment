@@ -17,11 +17,11 @@ func _draw() -> void:
 	var bounds := Rect2(Vector2.ZERO, size)
 	draw_rect(bounds, Color(0.055, 0.075, 0.085, 0.98), true)
 	var center := size * 0.5
-	var scale_value := min(size.x, size.y) / 260.0
+	var scale_value: float = minf(size.x, size.y) / 260.0
 	# City blocks and the nine north-south/east-west streets.
 	for i in range(-4, 5):
-		var road_x := center.x + float(i * 28) * scale_value
-		var road_y := center.y - float(i * 28) * scale_value
+		var road_x: float = center.x + float(i * 28) * scale_value
+		var road_y: float = center.y - float(i * 28) * scale_value
 		draw_rect(Rect2(Vector2(road_x - 4.0 * scale_value, 0), Vector2(8.0 * scale_value, size.y)), Color(0.22, 0.24, 0.24))
 		draw_rect(Rect2(Vector2(0, road_y - 4.0 * scale_value), Vector2(size.x, 8.0 * scale_value)), Color(0.22, 0.24, 0.24))
 	# Simplified building blocks.
@@ -44,7 +44,7 @@ func _draw() -> void:
 	# Current objective route and direction arrow.
 	if player != null and is_instance_valid(player):
 		var player_point := _to_map(player.global_position, center, scale_value)
-		var target := _current_target()
+		var target: Variant = _current_target()
 		if target != null:
 			var target_point := _to_map(target, center, scale_value)
 			draw_line(player_point, target_point, Color(1.0, 0.83, 0.24), 3.0, true)
