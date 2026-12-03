@@ -60,7 +60,7 @@ func _build_city() -> void:
 		for z in range(-3, 4):
 			if abs(x) < 2 and abs(z) < 2:
 				continue
-			var seed_value := abs(x * 31 + z * 17)
+			var seed_value: int = absi(x * 31 + z * 17)
 			var height := 7.0 + float(seed_value % 5) * 2.2
 			var width := 10.0 + float(seed_value % 3) * 2.0
 			var color := Color(0.68, 0.56, 0.42) if seed_value % 2 == 0 else Color(0.55, 0.48, 0.39)
