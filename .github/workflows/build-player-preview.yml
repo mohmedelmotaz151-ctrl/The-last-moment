@@ -23,10 +23,12 @@ jobs:
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\n' "$ANDROID_HOME" "$JAVA_DIR" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.3.tres"
           sed -i 's/gradle_build\/use_gradle_build=true/gradle_build\/use_gradle_build=false/' export_presets.cfg
           sed -i '/^gradle_build\/min_sdk=/d; /^gradle_build\/target_sdk=/d' export_presets.cfg
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;34.0.0" < /dev/null
+          printf '\nkeystore/debug="%s"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\n' "$HOME/.android/debug.keystore" >> export_presets.cfg
       - name: Import project
         run: godot --headless --editor --path . --import
       - name: Export APK
-        run: godot --headless --path . --export-debug Android build/LastExit.apk
+        run: godot --headless --verbose --path . --export-debug Android build/LastExit.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LastExit-Android-preview
