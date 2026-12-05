@@ -17,6 +17,10 @@ var animation_player: AnimationPlayer
 var imported_actor_model: Node3D
 var imported_animation_player: AnimationPlayer
 var imported_animation_names: Dictionary = {}
+var rig: Skeleton3D
+var motion_state := "idle"
+var motion_phase := 0.0
+var rig_bones: Dictionary = {}
 var arm_left: Node3D
 var arm_right: Node3D
 var leg_left: Node3D
@@ -114,6 +118,10 @@ func _build_animations() -> void:
 				push_warning("LAST EXIT: No named idle clip; keeping imported character in its default pose.")
 		else:
 			push_warning("LAST EXIT: Imported character has no AnimationPlayer.")
+		rig = _find_rig(imported_actor_model)
+		if rig != null:
+			for i in rig.get_bone_count():
+				rig_bones[String(rig.get_bone_name(i)).get_slice("_", 1)] = i
 		return
 
 	animation_player = AnimationPlayer.new()
@@ -161,6 +169,7 @@ func _find_clip_name(animation_names: PackedStringArray, aliases: Array[String])
 	return ""
 
 func _play_actor_animation(animation_name: String) -> void:
+	motion_state = animation_name
 	if imported_animation_player != null:
 		var clip_name := String(imported_animation_names.get(animation_name, ""))
 		if not clip_name.is_empty():
@@ -257,4 +266,44 @@ func _physics_process(delta: float) -> void:
 
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var next_animation := "run" if horizontal_speed > walk_speed + 0.5 and running else ("walk" if horizontal_speed > 0.25 else "idle")
+	if not is_on_floor():
+		next_animation = "jump"
 	_play_actor_animation(next_animation)
+	_update_rig_motion(delta)
+
+func _find_rig(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node
+	for child in node.get_children():
+		var found := _find_rig(child)
+		if found != null:
+			return found
+	return null
+
+func _pose_bone(bone_name: String, axis: Vector3, angle: float, blend: float) -> void:
+	if not rig_bones.has(bone_name):
+		return
+	var index: int = rig_bones[bone_name]
+	var rest := rig.get_bone_rest(index).basis.get_rotation_quaternion()
+	var local_axis := rig.get_bone_global_rest(index).basis.inverse() * axis
+	var target := rest * Quaternion(local_axis.normalized(), angle)
+	rig.set_bone_pose_rotation(index, rig.get_bone_pose_rotation(index).slerp(target, blend))
+
+func _update_rig_motion(delta: float) -> void:
+	if rig == null or not String(imported_animation_names.get(motion_state, "")).is_empty():
+		return
+	var blend := 1.0 - exp(-12.0 * delta)
+	var moving := motion_state == "walk" or motion_state == "run"
+	var running := motion_state == "run"
+	motion_phase += delta * (11.0 if running else (7.0 if moving else 2.0))
+	var swing := sin(motion_phase) * (0.75 if running else (0.42 if moving else 0.0))
+	var airborne := motion_state == "jump"
+	_pose_bone("LeftArm", Vector3.FORWARD, 1.15, blend)
+	_pose_bone("RightArm", Vector3.FORWARD, -1.15, blend)
+	_pose_bone("LeftUpLeg", Vector3.RIGHT, swing if not airborne else -0.35, blend)
+	_pose_bone("RightUpLeg", Vector3.RIGHT, -swing if not airborne else -0.35, blend)
+	_pose_bone("LeftLeg", Vector3.RIGHT, maxf(0.0, -swing) * 0.9 if not airborne else 0.65, blend)
+	_pose_bone("RightLeg", Vector3.RIGHT, maxf(0.0, swing) * 0.9 if not airborne else 0.65, blend)
+	_pose_bone("LeftForeArm", Vector3.RIGHT, -0.25 - absf(swing) * 0.5, blend)
+	_pose_bone("RightForeArm", Vector3.RIGHT, -0.25 - absf(swing) * 0.5, blend)
+	_pose_bone("Spine", Vector3.RIGHT, -0.12 if running else sin(motion_phase) * 0.015, blend)
