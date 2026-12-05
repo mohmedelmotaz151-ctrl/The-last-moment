@@ -9,6 +9,8 @@ var rescue_label: Label
 var player: LastExitPlayer
 var drive_panel: PanelContainer
 var movement_controls: Control
+var vehicle_controls: Control
+var interact_button: Button
 
 func _ready() -> void:
 	_build_ui()
@@ -68,11 +70,14 @@ func _build_ui() -> void:
 	build_button.pressed.connect(_on_build_pressed)
 	root.add_child(build_button)
 
-	var interact_button := Button.new()
-	interact_button.text = "دخول / خروج"
+	interact_button = Button.new()
+	interact_button.text = "ركوب السيارة"
 	interact_button.custom_minimum_size = Vector2(125, 48)
 	interact_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	interact_button.position = Vector2(18, -82)
+	interact_button.offset_left = 18
+	interact_button.offset_top = -82
+	interact_button.offset_right = 198
+	interact_button.offset_bottom = -34
 	interact_button.button_down.connect(func(): Input.action_press("interact"))
 	interact_button.button_up.connect(func(): Input.action_release("interact"))
 	root.add_child(interact_button)
@@ -102,7 +107,11 @@ func _add_drive_button(parent: GridContainer, caption: String, action_name: Stri
 
 func set_driving_controls(active: bool) -> void:
 	if drive_panel:
-		drive_panel.visible = active
+		drive_panel.visible = false
+	if vehicle_controls:
+		vehicle_controls.visible = active
+	if interact_button:
+		interact_button.text = "نزول من السيارة" if active else "ركوب السيارة"
 	if movement_controls:
 		movement_controls.visible = not active
 
@@ -147,10 +156,20 @@ func _build_touch_controls(root: Control) -> void:
 	_add_touch_action("→", "move_right", Vector2(0, 1), Vector2(180, -200))
 	_add_touch_action("RUN", "run", Vector2(1, 1), Vector2(-190, -200))
 	_add_touch_action("JUMP", "jump", Vector2(1, 1), Vector2(-100, -200))
+	vehicle_controls = Control.new()
+	root.add_child(vehicle_controls)
+	vehicle_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vehicle_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_touch_action("←", "drive_left", Vector2(0, 1), Vector2(20, -200), vehicle_controls)
+	_add_touch_action("→", "drive_right", Vector2(0, 1), Vector2(110, -200), vehicle_controls)
+	_add_touch_action("↑", "drive_forward", Vector2(1, 1), Vector2(-190, -200), vehicle_controls)
+	_add_touch_action("↓", "drive_back", Vector2(1, 1), Vector2(-100, -200), vehicle_controls)
+	vehicle_controls.visible = false
 
-func _add_touch_action(caption: String, action: String, anchor: Vector2, offset: Vector2) -> void:
+func _add_touch_action(caption: String, action: String, anchor: Vector2, offset: Vector2, parent: Control = null) -> void:
 	var holder := Control.new()
-	movement_controls.add_child(holder)
+	var target := parent if parent != null else movement_controls
+	target.add_child(holder)
 	holder.anchor_left = anchor.x
 	holder.anchor_right = anchor.x
 	holder.anchor_top = anchor.y
