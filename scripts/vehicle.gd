@@ -17,7 +17,10 @@ var transitioning := false
 var driver_layer: int
 var driver_mask: int
 var driver_scale: Vector3
-var steering_wheel: MeshInstance3D
+var steering_wheel: Node3D
+var driver_door: Node3D
+var seat_blend := 0.0
+var steering_visual := 0.0
 
 func _ready() -> void:
 	for pair in [["drive_forward", KEY_UP], ["drive_back", KEY_DOWN], ["drive_left", KEY_LEFT], ["drive_right", KEY_RIGHT]]:
@@ -27,7 +30,8 @@ func _ready() -> void:
 		key_event.physical_keycode = pair[1]
 		InputMap.action_add_event(pair[0], key_event)
 	_build_vehicle()
-	LastExitModelLibrary.new().attach_actor_model(self, "res://assets/models/vehicles/rescue_pickup.glb", 1.0, Vector3.ZERO)
+	# Use an articulated procedural cabin until a rigged vehicle model is available.
+	_build_driver_details()
 
 func _build_vehicle() -> void:
 	var collision := CollisionShape3D.new()
@@ -38,7 +42,9 @@ func _build_vehicle() -> void:
 	add_child(collision)
 
 	_add_part(Vector3(0, 0.82, 0), Vector3(2.15, 0.65, 4.1), Color(0.72, 0.22, 0.12))
-	_add_part(Vector3(0, 1.38, -0.25), Vector3(1.75, 0.72, 2.0), Color(0.12, 0.22, 0.27))
+	_add_part(Vector3(0, 1.95, -0.25), Vector3(1.8, 0.12, 1.9), Color(0.72, 0.22, 0.12))
+	_add_part(Vector3(0, 1.4, -1.05), Vector3(1.75, 0.65, 0.12), Color(0.12, 0.22, 0.27))
+	_add_part(Vector3(0.87, 1.4, -0.25), Vector3(0.1, 0.65, 1.6), Color(0.12, 0.22, 0.27))
 	_add_part(Vector3(0, 0.42, -2.08), Vector3(1.85, 0.25, 0.12), Color(0.92, 0.82, 0.55))
 	_add_part(Vector3(0, 0.42, 2.08), Vector3(1.85, 0.25, 0.12), Color(0.18, 0.05, 0.04))
 	for x in [-1.08, 1.08]:
@@ -103,10 +109,14 @@ func _enter_vehicle() -> void:
 	var approach := to_global(Vector3(-1.35, 0.1, -0.25))
 	var seat := to_global(Vector3(-0.43, 0.72, 0.1))
 	var tween := create_tween()
+	seat_blend = 0.0
 	tween.tween_property(player, "global_position", approach, 0.3)
+	tween.tween_property(driver_door, "rotation:y", -1.1, 0.35)
 	tween.tween_property(player, "global_rotation", global_rotation, 0.2)
 	tween.tween_property(player, "global_position", seat, 0.45)
 	tween.parallel().tween_property(player, "scale", driver_scale * 0.72, 0.45)
+	tween.parallel().tween_property(self, "seat_blend", 1.0, 0.45)
+	tween.tween_property(driver_door, "rotation:y", 0.0, 0.3)
 	await tween.finished
 	driving = true
 	transitioning = false
@@ -118,10 +128,12 @@ func _exit_vehicle() -> void:
 	transitioning = true
 	driving = false
 	speed = 0.0
-	vehicle_camera.current = false
 	var tween := create_tween()
+	tween.tween_property(driver_door, "rotation:y", -1.1, 0.3)
 	tween.tween_property(player, "global_position", to_global(Vector3(-2.5, 0.15, 0)), 0.45)
 	tween.parallel().tween_property(player, "scale", driver_scale, 0.45)
+	tween.parallel().tween_property(self, "seat_blend", 0.0, 0.45)
+	tween.tween_property(driver_door, "rotation:y", 0.0, 0.3)
 	await tween.finished
 	player.collision_layer = driver_layer
 	player.collision_mask = driver_mask
@@ -162,11 +174,50 @@ func _physics_process(delta: float) -> void:
 
 func _pose_driver(delta: float, steering: float) -> void:
 	var blend := 1.0 - exp(-10.0 * delta)
-	player._pose_arm("LeftArm", 1.05, -0.95 + steering * 0.22, blend)
-	player._pose_arm("RightArm", -1.05, -0.95 - steering * 0.22, blend)
-	player._pose_bone("LeftForeArm", Vector3.RIGHT, -0.85, blend)
-	player._pose_bone("RightForeArm", Vector3.RIGHT, -0.85, blend)
-	player._pose_bone("LeftUpLeg", Vector3.RIGHT, -1.35, blend)
-	player._pose_bone("RightUpLeg", Vector3.RIGHT, -1.35, blend)
-	player._pose_bone("LeftLeg", Vector3.RIGHT, 1.45, blend)
-	player._pose_bone("RightLeg", Vector3.RIGHT, 1.45, blend)
+	steering_visual = lerpf(steering_visual, steering, blend)
+	steering_wheel.rotation.z = -steering_visual * 1.2
+	steering = steering_visual
+	player._pose_arm("LeftArm", 1.15 - seat_blend * 0.1, (-0.95 + steering * 0.22) * seat_blend, blend)
+	player._pose_arm("RightArm", -1.15 + seat_blend * 0.1, (-0.95 - steering * 0.22) * seat_blend, blend)
+	player._pose_bone("LeftForeArm", Vector3.RIGHT, -0.85 * seat_blend, blend)
+	player._pose_bone("RightForeArm", Vector3.RIGHT, -0.85 * seat_blend, blend)
+	player._pose_bone("LeftUpLeg", Vector3.RIGHT, -1.35 * seat_blend, blend)
+	player._pose_bone("RightUpLeg", Vector3.RIGHT, -1.35 * seat_blend, blend)
+	player._pose_bone("LeftLeg", Vector3.RIGHT, 1.45 * seat_blend, blend)
+	player._pose_bone("RightLeg", Vector3.RIGHT, 1.45 * seat_blend, blend)
+
+func _build_driver_details() -> void:
+	driver_door = Node3D.new()
+	driver_door.position = Vector3(-0.9, 1.12, -1.0)
+	add_child(driver_door)
+	var door := MeshInstance3D.new()
+	var panel := BoxMesh.new()
+	panel.size = Vector3(0.1, 0.48, 1.35)
+	door.mesh = panel
+	door.position = Vector3(0, 0.12, 0.675)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.72, 0.22, 0.12)
+	door.material_override = paint
+	driver_door.add_child(door)
+	steering_wheel = Node3D.new()
+	steering_wheel.position = Vector3(-0.43, 1.48, -0.72)
+	add_child(steering_wheel)
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.14
+	torus.outer_radius = 0.19
+	ring.mesh = torus
+	ring.rotation.x = PI / 2.0
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color(0.06, 0.06, 0.07)
+	ring.material_override = rubber
+	steering_wheel.add_child(ring)
+	for angle in [0.0, TAU / 3.0, TAU * 2.0 / 3.0]:
+		var spoke := MeshInstance3D.new()
+		var bar := BoxMesh.new()
+		bar.size = Vector3(0.025, 0.16, 0.025)
+		spoke.mesh = bar
+		spoke.rotation.z = angle
+		spoke.position = Vector3(-sin(angle), cos(angle), 0) * 0.08
+		spoke.material_override = rubber
+		steering_wheel.add_child(spoke)
