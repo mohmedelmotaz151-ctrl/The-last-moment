@@ -8,6 +8,7 @@ var toast_label: Label
 var rescue_label: Label
 var player: LastExitPlayer
 var drive_panel: PanelContainer
+var movement_controls: Control
 
 func _ready() -> void:
 	_build_ui()
@@ -19,6 +20,7 @@ func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var top := PanelContainer.new()
 	top.position = Vector2(18, 18)
@@ -52,7 +54,8 @@ func _build_ui() -> void:
 	root.add_child(toast_label)
 
 	var help := Label.new()
-	help.text = "WASD حركة • E دخول/خروج • اسحب يمين الشاشة للكاميرا"
+	help.text = "اسحب يمين الشاشة للكاميرا"
+	help.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	help.position = Vector2(18, -42)
 	root.add_child(help)
@@ -87,6 +90,7 @@ func _build_ui() -> void:
 	_add_drive_button(drive_grid, "↓", "drive_back")
 	_add_drive_button(drive_grid, "→", "drive_right")
 	drive_panel.visible = false
+	_build_touch_controls(root)
 
 func _add_drive_button(parent: GridContainer, caption: String, action_name: String) -> void:
 	var button := Button.new()
@@ -99,6 +103,8 @@ func _add_drive_button(parent: GridContainer, caption: String, action_name: Stri
 func set_driving_controls(active: bool) -> void:
 	if drive_panel:
 		drive_panel.visible = active
+	if movement_controls:
+		movement_controls.visible = not active
 
 func set_mission(title_text: String, description: String, index: int, total: int) -> void:
 	mission_label.text = "المهمة %d/%d: %s" % [index, total, title_text]
@@ -129,3 +135,45 @@ func _on_build_pressed() -> void:
 			get_tree().current_scene.add_child(marker)
 		else:
 			show_toast("تحتاج إلى 3 مواد للبناء")
+
+func _build_touch_controls(root: Control) -> void:
+	movement_controls = Control.new()
+	root.add_child(movement_controls)
+	movement_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	movement_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_touch_action("↑", "move_forward", Vector2(0, 1), Vector2(100, -280))
+	_add_touch_action("←", "move_left", Vector2(0, 1), Vector2(20, -200))
+	_add_touch_action("↓", "move_back", Vector2(0, 1), Vector2(100, -200))
+	_add_touch_action("→", "move_right", Vector2(0, 1), Vector2(180, -200))
+	_add_touch_action("RUN", "run", Vector2(1, 1), Vector2(-190, -200))
+	_add_touch_action("JUMP", "jump", Vector2(1, 1), Vector2(-100, -200))
+
+func _add_touch_action(caption: String, action: String, anchor: Vector2, offset: Vector2) -> void:
+	var holder := Control.new()
+	movement_controls.add_child(holder)
+	holder.anchor_left = anchor.x
+	holder.anchor_right = anchor.x
+	holder.anchor_top = anchor.y
+	holder.anchor_bottom = anchor.y
+	holder.offset_left = offset.x
+	holder.offset_top = offset.y
+	holder.offset_right = offset.x + 72
+	holder.offset_bottom = offset.y + 72
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var image := Image.create(72, 72, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.08, 0.12, 0.16, 0.75))
+	var pressed_image := Image.create(72, 72, false, Image.FORMAT_RGBA8)
+	pressed_image.fill(Color(0.2, 0.55, 0.7, 0.9))
+	var button := TouchScreenButton.new()
+	button.texture_normal = ImageTexture.create_from_image(image)
+	button.texture_pressed = ImageTexture.create_from_image(pressed_image)
+	button.action = action
+	holder.add_child(button)
+	var label := Label.new()
+	label.text = caption
+	label.size = Vector2(72, 72)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 22)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(label)
