@@ -298,12 +298,28 @@ func _update_rig_motion(delta: float) -> void:
 	motion_phase += delta * (11.0 if running else (7.0 if moving else 2.0))
 	var swing := sin(motion_phase) * (0.75 if running else (0.42 if moving else 0.0))
 	var airborne := motion_state == "jump"
-	_pose_bone("LeftArm", Vector3.FORWARD, 1.15, blend)
-	_pose_bone("RightArm", Vector3.FORWARD, -1.15, blend)
+	var arm_swing := sin(motion_phase) * (0.85 if running else (0.38 if moving else 0.025))
+	var arm_drop := 1.15 if not airborne else 0.85
+	_pose_arm("LeftArm", arm_drop, -arm_swing if not airborne else -0.5, blend)
+	_pose_arm("RightArm", -arm_drop, arm_swing if not airborne else -0.5, blend)
 	_pose_bone("LeftUpLeg", Vector3.RIGHT, swing if not airborne else -0.35, blend)
 	_pose_bone("RightUpLeg", Vector3.RIGHT, -swing if not airborne else -0.35, blend)
 	_pose_bone("LeftLeg", Vector3.RIGHT, maxf(0.0, -swing) * 0.9 if not airborne else 0.65, blend)
 	_pose_bone("RightLeg", Vector3.RIGHT, maxf(0.0, swing) * 0.9 if not airborne else 0.65, blend)
-	_pose_bone("LeftForeArm", Vector3.RIGHT, -0.25 - absf(swing) * 0.5, blend)
-	_pose_bone("RightForeArm", Vector3.RIGHT, -0.25 - absf(swing) * 0.5, blend)
+	var elbow := 0.95 if running else (0.3 if moving else 0.12)
+	_pose_bone("LeftForeArm", Vector3.RIGHT, -elbow - maxf(0.0, arm_swing) * 0.35, blend)
+	_pose_bone("RightForeArm", Vector3.RIGHT, -elbow - maxf(0.0, -arm_swing) * 0.35, blend)
+	_pose_bone("LeftHand", Vector3.RIGHT, -0.08 - arm_swing * 0.08, blend)
+	_pose_bone("RightHand", Vector3.RIGHT, -0.08 + arm_swing * 0.08, blend)
 	_pose_bone("Spine", Vector3.RIGHT, -0.12 if running else sin(motion_phase) * 0.015, blend)
+
+func _pose_arm(bone_name: String, drop: float, swing: float, blend: float) -> void:
+	if not rig_bones.has(bone_name):
+		return
+	var index: int = rig_bones[bone_name]
+	var rest := rig.get_bone_rest(index).basis.get_rotation_quaternion()
+	var inverse_basis := rig.get_bone_global_rest(index).basis.inverse()
+	var drop_axis := (inverse_basis * Vector3.FORWARD).normalized()
+	var swing_axis := (inverse_basis * Vector3.RIGHT).normalized()
+	var target := rest * Quaternion(swing_axis, swing) * Quaternion(drop_axis, drop)
+	rig.set_bone_pose_rotation(index, rig.get_bone_pose_rotation(index).slerp(target, blend))
