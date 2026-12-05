@@ -9,6 +9,7 @@ const CinematicScript = preload("res://scripts/cinematic_manager.gd")
 const MapOverlayScript = preload("res://scripts/map_overlay.gd")
 const SudanLandmarksScript = preload("res://scripts/sudan_landmarks.gd")
 const TrafficManagerScript = preload("res://scripts/traffic_manager.gd")
+const ModelLibraryScript = preload("res://scripts/model_library.gd")
 
 var player: LastExitPlayer
 var missions: LastExitMissionManager
@@ -21,6 +22,10 @@ func _ready() -> void:
 	_build_city()
 	_build_street_details()
 	_build_landmarks()
+	var model_library = ModelLibraryScript.new()
+	model_library.name = "ModelLibrary"
+	add_child(model_library)
+	model_library.apply_to_world(self)
 	_build_player_and_gameplay()
 
 func _build_environment() -> void:
