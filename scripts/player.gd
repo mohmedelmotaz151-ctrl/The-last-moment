@@ -28,6 +28,7 @@ func _ready() -> void:
 	_add_action("jump", KEY_SPACE)
 	_add_action("interact", KEY_E)
 	_build_body()
+	LastExitModelLibrary.new().attach_actor_model(self, "res://assets/models/characters/player.glb", 1.0, Vector3.ZERO)
 	_build_animations()
 	_build_camera()
 	if not OS.has_feature("mobile"):
