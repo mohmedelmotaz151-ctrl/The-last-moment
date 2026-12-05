@@ -108,12 +108,11 @@ func _build_animations() -> void:
 			imported_animation_names["idle"] = _find_clip_name(names, ["idle", "stand"])
 			imported_animation_names["walk"] = _find_clip_name(names, ["walk"])
 			imported_animation_names["run"] = _find_clip_name(names, ["run", "jog", "sprint"])
-			if not String(imported_animation_names["idle"]).is_empty() \
-			and not String(imported_animation_names["walk"]).is_empty() \
-			and not String(imported_animation_names["run"]).is_empty():
+			if not String(imported_animation_names["idle"]).is_empty() and not String(imported_animation_names["walk"]).is_empty() and not String(imported_animation_names["run"]).is_empty():
 				_play_actor_animation("idle")
 				return
-			push_warning("LAST EXIT: player.glb must contain clips named Idle, Walk and Run (or equivalent). Using procedural fallback animations.")
+			push_warning("LAST EXIT: player.glb must contain clips named Idle, Walk and Run (or equivalent). Using the original procedural character.")
+			_restore_procedural_character()
 
 	animation_player = AnimationPlayer.new()
 	add_child(animation_player)
@@ -123,6 +122,19 @@ func _build_animations() -> void:
 	library.add_animation("run", _make_cycle(0.46, 0.85))
 	animation_player.add_animation_library("", library)
 	animation_player.play("idle")
+
+func _restore_procedural_character() -> void:
+	if imported_actor_model != null:
+		imported_actor_model.visible = false
+		_show_procedural_meshes(self)
+
+func _show_procedural_meshes(root: Node) -> void:
+	for child in root.get_children():
+		if child == imported_actor_model:
+			continue
+		if child is MeshInstance3D:
+			child.visible = true
+		_show_procedural_meshes(child)
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	for child in root.get_children():
