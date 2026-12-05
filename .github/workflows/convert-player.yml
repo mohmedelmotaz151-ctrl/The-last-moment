@@ -19,7 +19,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-        run: gh release download "$RELEASE_TAG" --pattern Ch06_nonPBR.fbx --dir /tmp/player-source
+        run: gh release download "$RELEASE_TAG" --pattern Ch06_nonPBR.zip --dir /tmp/player-source
+      - name: Extract model
+        run: unzip -j /tmp/player-source/Ch06_nonPBR.zip "*.fbx" -d /tmp/player-source
       - name: Convert model
         run: |
           mkdir -p assets/models/characters
