@@ -1,0 +1,26 @@
+name: Test player model
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/player.gd'
+      - 'scripts/test_player_model.gd'
+      - 'assets/models/characters/player.glb'
+      - '.github/workflows/test-player.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import project
+        run: godot --headless --editor --path . --import
+      - name: Test imported player
+        run: |
+          set -o pipefail
+          godot --headless --path . --script scripts/test_player_model.gd 2>&1 | tee /tmp/player-test.log
+          grep -q PLAYER_SMOKE_TEST_OK /tmp/player-test.log
+          if grep -E 'SCRIPT ERROR|Parse Error' /tmp/player-test.log; then exit 1; fi
