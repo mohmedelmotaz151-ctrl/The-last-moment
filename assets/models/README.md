@@ -25,3 +25,24 @@ The loader is in `scripts/model_library.gd` and is called by `scripts/world.gd`.
 6. Open the project in Godot 4.3+ and allow the imported resources to finish processing.
 
 Do not put Sketchfab Client Secrets, OAuth tokens, or API credentials in this folder or in the Android project. The Viewer API is for web-based preview; the game uses local GLB resources imported by Godot.
+
+
+## Gameplay actor model slots
+
+| Actor | File path |
+|---|---|
+| Player character | `characters/player.glb` |
+| Rescued civilian and ambient pedestrians | `characters/civilian.glb` |
+| Rescue pickup | `vehicles/rescue_pickup.glb` |
+| Ambient traffic car | `vehicles/traffic_car.glb` |
+
+These are optional slots. The original procedural meshes remain visible when the corresponding file is absent. The player, rescue, movement, collision, camera and traffic logic remain in their existing scripts.
+
+## Candidate libraries (check the individual asset page before download)
+
+- [Kenney 3D assets](https://kenney.nl/assets) — CC0 game-ready packs, useful for props and prototype vehicles.
+- [Poly Haven models](https://polyhaven.com/models) — CC0 PBR environment props and nature.
+- [Sketchfab downloadable models](https://sketchfab.com/search?features=downloadable&type=models) — select only downloadable models and verify the exact license.
+- [Mixamo](https://www.mixamo.com/) — character rigging and animation workflow; verify the current terms for each download.
+
+No third-party model binaries are included yet. Each selected file must be downloaded, checked for its license, and tested in Godot before release.
