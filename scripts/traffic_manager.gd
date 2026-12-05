@@ -98,6 +98,7 @@ func _spawn_traffic() -> void:
 	]
 	for i in range(6):
 		var car := _make_car("AmbientCar_%d" % i, car_colors[i])
+		LastExitModelLibrary.new().attach_actor_model(car, "res://assets/models/vehicles/traffic_car.glb", 1.0, Vector3.ZERO)
 		add_child(car)
 		var start_index := (i * 2) % CAR_ROUTE.size()
 		car.position = CAR_ROUTE[start_index] + Vector3(0, 0, float(i % 2) * 2.2)
@@ -175,6 +176,7 @@ func _spawn_pedestrians() -> void:
 	for i in range(8):
 		var route: Array = WALK_ROUTE_A if i % 2 == 0 else WALK_ROUTE_B
 		var person := _make_pedestrian("Pedestrian_%d" % i, clothing[i % clothing.size()])
+		LastExitModelLibrary.new().attach_actor_model(person, "res://assets/models/characters/civilian.glb", 1.0, Vector3.ZERO)
 		add_child(person)
 		var start_index := (i * 2) % route.size()
 		person.position = route[start_index] + Vector3(0, 0, float(i % 3) * 0.75)
