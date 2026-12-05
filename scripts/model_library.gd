@@ -75,3 +75,32 @@ func _set_mesh_visibility(root: Node, visible_value: bool) -> void:
 		if child is GeometryInstance3D:
 			child.visible = visible_value
 		_set_mesh_visibility(child, visible_value)
+
+
+# Attach a local GLB to a gameplay actor without replacing its gameplay node,
+# collision shapes, labels, camera, or mission logic.
+func attach_actor_model(owner: Node3D, model_path: String, model_scale: float = 1.0, offset: Vector3 = Vector3.ZERO, hide_existing_meshes: bool = true) -> Node3D:
+	if not ResourceLoader.exists(model_path):
+		return null
+	var packed_model := load(model_path) as PackedScene
+	if packed_model == null:
+		push_warning("LAST EXIT: Invalid actor model: " + model_path)
+		return null
+	var imported := packed_model.instantiate() as Node3D
+	if imported == null:
+		push_warning("LAST EXIT: Actor model root must be Node3D: " + model_path)
+		return null
+	imported.name = "Imported3DModel"
+	imported.position = offset
+	imported.scale = Vector3.ONE * model_scale
+	if hide_existing_meshes:
+		_hide_mesh_instances(owner)
+	owner.add_child(imported)
+	return imported
+
+
+func _hide_mesh_instances(root: Node) -> void:
+	for child in root.get_children():
+		if child is MeshInstance3D and child.name != "Imported3DModel":
+			child.visible = false
+		_hide_mesh_instances(child)
