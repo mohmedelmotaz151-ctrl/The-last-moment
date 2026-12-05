@@ -14,6 +14,9 @@ var camera_pivot: Node3D
 var camera: Camera3D
 var touch_points: Dictionary = {}
 var animation_player: AnimationPlayer
+var imported_actor_model: Node3D
+var imported_animation_player: AnimationPlayer
+var imported_animation_names: Dictionary = {}
 var arm_left: Node3D
 var arm_right: Node3D
 var leg_left: Node3D
@@ -28,7 +31,12 @@ func _ready() -> void:
 	_add_action("jump", KEY_SPACE)
 	_add_action("interact", KEY_E)
 	_build_body()
-	LastExitModelLibrary.new().attach_actor_model(self, "res://assets/models/characters/player.glb", 1.0, Vector3.ZERO)
+	imported_actor_model = LastExitModelLibrary.new().attach_actor_model(
+		self,
+		"res://assets/models/characters/player.glb",
+		1.0,
+		Vector3.ZERO
+	)
 	_build_animations()
 	_build_camera()
 	if not OS.has_feature("mobile"):
@@ -93,6 +101,20 @@ func _make_limb(limb_name: String, pivot_position: Vector3, limb_length: float, 
 	return pivot
 
 func _build_animations() -> void:
+	if imported_actor_model != null:
+		imported_animation_player = _find_animation_player(imported_actor_model)
+		if imported_animation_player != null:
+			var names := imported_animation_player.get_animation_list()
+			imported_animation_names["idle"] = _find_clip_name(names, ["idle", "stand"])
+			imported_animation_names["walk"] = _find_clip_name(names, ["walk"])
+			imported_animation_names["run"] = _find_clip_name(names, ["run", "jog", "sprint"])
+			if not String(imported_animation_names["idle"]).is_empty() \
+			and not String(imported_animation_names["walk"]).is_empty() \
+			and not String(imported_animation_names["run"]).is_empty():
+				_play_actor_animation("idle")
+				return
+			push_warning("LAST EXIT: player.glb must contain clips named Idle, Walk and Run (or equivalent). Using procedural fallback animations.")
+
 	animation_player = AnimationPlayer.new()
 	add_child(animation_player)
 	var library := AnimationLibrary.new()
@@ -101,6 +123,39 @@ func _build_animations() -> void:
 	library.add_animation("run", _make_cycle(0.46, 0.85))
 	animation_player.add_animation_library("", library)
 	animation_player.play("idle")
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	for child in root.get_children():
+		if child is AnimationPlayer:
+			return child
+		var nested := _find_animation_player(child)
+		if nested != null:
+			return nested
+	return null
+
+func _find_clip_name(animation_names: PackedStringArray, aliases: Array[String]) -> String:
+	for animation_name in animation_names:
+		var normalized := animation_name.to_lower()
+		for alias in aliases:
+			if normalized == alias:
+				return animation_name
+	for animation_name in animation_names:
+		var normalized := animation_name.to_lower()
+		for alias in aliases:
+			if normalized.contains(alias):
+				return animation_name
+	return ""
+
+func _play_actor_animation(animation_name: String) -> void:
+	if imported_animation_player != null:
+		var clip_name := String(imported_animation_names.get(animation_name, ""))
+		if not clip_name.is_empty():
+			if imported_animation_player.current_animation != clip_name:
+				imported_animation_player.play(clip_name)
+			return
+	if animation_player != null and animation_player.has_animation(animation_name):
+		if animation_player.current_animation != animation_name:
+			animation_player.play(animation_name)
 
 func _make_cycle(duration: float, swing: float) -> Animation:
 	var animation := Animation.new()
@@ -185,5 +240,4 @@ func _physics_process(delta: float) -> void:
 
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var next_animation := "run" if horizontal_speed > walk_speed + 0.5 and running else ("walk" if horizontal_speed > 0.25 else "idle")
-	if animation_player.current_animation != next_animation:
-		animation_player.play(next_animation)
+	_play_actor_animation(next_animation)
