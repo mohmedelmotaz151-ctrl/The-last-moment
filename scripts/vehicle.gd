@@ -13,6 +13,11 @@ var driving := false
 var speed := 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var vehicle_camera: Camera3D
+var transitioning := false
+var driver_layer: int
+var driver_mask: int
+var driver_scale: Vector3
+var steering_wheel: MeshInstance3D
 
 func _ready() -> void:
 	for pair in [["drive_forward", KEY_UP], ["drive_back", KEY_DOWN], ["drive_left", KEY_LEFT], ["drive_right", KEY_RIGHT]]:
@@ -72,6 +77,9 @@ func _add_part(part_position: Vector3, part_size: Vector3, part_color: Color) ->
 func _process(_delta: float) -> void:
 	if player == null:
 		return
+	if transitioning:
+		_pose_driver(_delta, 0.0)
+		return
 	if Input.is_action_just_pressed("interact"):
 		if driving:
 			_exit_vehicle()
@@ -79,21 +87,46 @@ func _process(_delta: float) -> void:
 			_enter_vehicle()
 
 func _enter_vehicle() -> void:
-	driving = true
+	transitioning = true
 	speed = 0.0
-	player.global_position = global_position
-	player.visible = false
+	player.visible = true
 	player.set_physics_process(false)
 	player.set_process_unhandled_input(false)
+	driver_layer = player.collision_layer
+	driver_mask = player.collision_mask
+	driver_scale = player.scale
+	player.collision_layer = 0
+	player.collision_mask = 0
+	player.mobile_move = Vector2.ZERO
+	player.velocity = Vector3.ZERO
+	player._play_actor_animation("seated")
+	var approach := to_global(Vector3(-1.35, 0.1, -0.25))
+	var seat := to_global(Vector3(-0.43, 0.72, 0.1))
+	var tween := create_tween()
+	tween.tween_property(player, "global_position", approach, 0.3)
+	tween.tween_property(player, "global_rotation", global_rotation, 0.2)
+	tween.tween_property(player, "global_position", seat, 0.45)
+	tween.parallel().tween_property(player, "scale", driver_scale * 0.72, 0.45)
+	await tween.finished
+	driving = true
+	transitioning = false
 	player.camera.current = false
 	vehicle_camera.current = true
 	driving_changed.emit(true)
 
 func _exit_vehicle() -> void:
+	transitioning = true
 	driving = false
 	speed = 0.0
 	vehicle_camera.current = false
-	player.global_position = global_position + global_transform.basis.x * 2.5 + Vector3.UP * 0.15
+	var tween := create_tween()
+	tween.tween_property(player, "global_position", to_global(Vector3(-2.5, 0.15, 0)), 0.45)
+	tween.parallel().tween_property(player, "scale", driver_scale, 0.45)
+	await tween.finished
+	player.collision_layer = driver_layer
+	player.collision_mask = driver_mask
+	player._play_actor_animation("idle")
+	transitioning = false
 	player.velocity = Vector3.ZERO
 	player.visible = true
 	player.set_physics_process(true)
@@ -123,3 +156,17 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.15
 	move_and_slide()
+	player.global_position = to_global(Vector3(-0.43, 0.72, 0.1))
+	player.global_rotation = global_rotation
+	_pose_driver(delta, steering)
+
+func _pose_driver(delta: float, steering: float) -> void:
+	var blend := 1.0 - exp(-10.0 * delta)
+	player._pose_arm("LeftArm", 1.05, -0.95 + steering * 0.22, blend)
+	player._pose_arm("RightArm", -1.05, -0.95 - steering * 0.22, blend)
+	player._pose_bone("LeftForeArm", Vector3.RIGHT, -0.85, blend)
+	player._pose_bone("RightForeArm", Vector3.RIGHT, -0.85, blend)
+	player._pose_bone("LeftUpLeg", Vector3.RIGHT, -1.35, blend)
+	player._pose_bone("RightUpLeg", Vector3.RIGHT, -1.35, blend)
+	player._pose_bone("LeftLeg", Vector3.RIGHT, 1.45, blend)
+	player._pose_bone("RightLeg", Vector3.RIGHT, 1.45, blend)
