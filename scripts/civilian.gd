@@ -18,6 +18,7 @@ var leg_right: Node3D
 
 func _ready() -> void:
 	_build_visual()
+	LastExitModelLibrary.new().attach_actor_model(self, "res://assets/models/characters/civilian.glb", 1.0, Vector3.ZERO)
 	_build_animations()
 	previous_position = global_position
 
