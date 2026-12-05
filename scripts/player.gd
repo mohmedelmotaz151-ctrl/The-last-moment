@@ -108,13 +108,13 @@ func _build_animations() -> void:
 			imported_animation_names["idle"] = _find_clip_name(names, ["idle", "stand"])
 			imported_animation_names["walk"] = _find_clip_name(names, ["walk"])
 			imported_animation_names["run"] = _find_clip_name(names, ["run", "jog", "sprint"])
-			if not String(imported_animation_names["idle"]).is_empty() and not String(imported_animation_names["walk"]).is_empty() and not String(imported_animation_names["run"]).is_empty():
+			if not String(imported_animation_names["idle"]).is_empty():
 				_play_actor_animation("idle")
-				return
-			push_warning("LAST EXIT: player.glb must contain clips named Idle, Walk and Run (or equivalent). Using the original procedural character.")
+			else:
+				push_warning("LAST EXIT: No named idle clip; keeping imported character in its default pose.")
 		else:
-			push_warning("LAST EXIT: player.glb has no AnimationPlayer. Using the original procedural character.")
-		_restore_procedural_character()
+			push_warning("LAST EXIT: Imported character has no AnimationPlayer.")
+		return
 
 	animation_player = AnimationPlayer.new()
 	add_child(animation_player)
@@ -167,6 +167,9 @@ func _play_actor_animation(animation_name: String) -> void:
 			if imported_animation_player.current_animation != clip_name:
 				imported_animation_player.play(clip_name)
 			return
+		if imported_animation_player.is_playing():
+			imported_animation_player.stop()
+		return
 	if animation_player != null and animation_player.has_animation(animation_name):
 		if animation_player.current_animation != animation_name:
 			animation_player.play(animation_name)
