@@ -13,15 +13,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Blender Python module
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libgl1 libx11-6 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libice6
-          curl -fL --retry 3 https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
-          mkdir -p "$RUNNER_TEMP/blender"
-          tar -xJf /tmp/blender.tar.xz --strip-components=1 -C "$RUNNER_TEMP/blender"
-          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/blender/blender" -b --python-exit-code 1 --python-expr "import numpy; print(numpy.__version__)"
+          python -m pip install bpy==4.5.3
+          python -c "import bpy, numpy; print(bpy.app.version_string, numpy.__version__)"
       - name: Download source model
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,7 +30,7 @@ jobs:
       - name: Convert model
         run: |
           mkdir -p assets/models/characters
-          blender -b --python-exit-code 1 --python scripts/convert_player_fbx.py -- /tmp/player-source/Ch06_nonPBR.fbx assets/models/characters/player.glb
+          python scripts/convert_player_fbx.py -- /tmp/player-source/Ch06_nonPBR.fbx assets/models/characters/player.glb
       - uses: actions/upload-artifact@v4
         with:
           name: player-glb
