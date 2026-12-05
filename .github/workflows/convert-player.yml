@@ -1,0 +1,31 @@
+name: Convert player FBX
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag containing Ch06_nonPBR.fbx
+        required: true
+        default: player-source
+permissions:
+  contents: read
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y blender
+      - name: Download source model
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: gh release download "$RELEASE_TAG" --pattern Ch06_nonPBR.fbx --dir /tmp/player-source
+      - name: Convert model
+        run: |
+          mkdir -p assets/models/characters
+          blender -b --python-exit-code 1 --python scripts/convert_player_fbx.py -- /tmp/player-source/Ch06_nonPBR.fbx assets/models/characters/player.glb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: player-glb
+          path: assets/models/characters/player.glb
+          if-no-files-found: error
