@@ -22,6 +22,7 @@ func _ready() -> void:
 		key_event.physical_keycode = pair[1]
 		InputMap.action_add_event(pair[0], key_event)
 	_build_vehicle()
+	LastExitModelLibrary.new().attach_actor_model(self, "res://assets/models/vehicles/rescue_pickup.glb", 1.0, Vector3.ZERO)
 
 func _build_vehicle() -> void:
 	var collision := CollisionShape3D.new()
