@@ -29,6 +29,10 @@ jobs:
           printf '\nkeystore/debug="%s"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\n' "$HOME/.android/debug.keystore" >> export_presets.cfg
           sed -i 's/^package\/signed=true/package\/signed=false/' export_presets.cfg
           ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"android*.apk
+          sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' project.godot
+          sed -i "s|^custom_template/debug=.*|custom_template/debug=\"$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk\"|" export_presets.cfg
+          sed -i "s|^custom_template/release=.*|custom_template/release=\"$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk\"|" export_presets.cfg
+          cat export_presets.cfg
       - name: Import project
         run: godot --headless --editor --path . --import
       - name: Export APK
