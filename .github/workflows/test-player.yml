@@ -19,6 +19,7 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --import
       - name: Test imported player
+        shell: bash
         run: |
           set -o pipefail
           godot --headless --path . --script scripts/test_player_model.gd 2>&1 | tee /tmp/player-test.log
