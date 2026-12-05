@@ -112,7 +112,9 @@ func _build_animations() -> void:
 				_play_actor_animation("idle")
 				return
 			push_warning("LAST EXIT: player.glb must contain clips named Idle, Walk and Run (or equivalent). Using the original procedural character.")
-			_restore_procedural_character()
+		else:
+			push_warning("LAST EXIT: player.glb has no AnimationPlayer. Using the original procedural character.")
+		_restore_procedural_character()
 
 	animation_player = AnimationPlayer.new()
 	add_child(animation_player)
